@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Delay Predictor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        .plane-icon {
+            font-size: 50px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        h1 {
+            color: #1e3c72;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(30, 60, 114, 0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+        }
+        
+        .result.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .result.low-risk {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            border: 2px solid #28a745;
+        }
+        
+        .result.medium-risk {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%);
+            border: 2px solid #ffc107;
+        }
+        
+        .result.high-risk {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            border: 2px solid #dc3545;
+        }
+        
+        .delay-percent {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .low-risk .delay-percent { color: #28a745; }
+        .medium-risk .delay-percent { color: #856404; }
+        .high-risk .delay-percent { color: #dc3545; }
+        
+        .result-text {
+            font-size: 16px;
+            color: #333;
+        }
+        
+        .error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2a5298;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .api-status {
+            text-align: center;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .api-status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .api-status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="plane-icon">✈️</div>
+        <h1>Flight Delay Predictor</h1>
+        <p class="subtitle">Check the probability of your flight being delayed by more than 15 minutes</p>
+        
+        <div id="apiStatus" class="api-status disconnected">
+            🔄 Checking API connection...
+        </div>
+        
+        <div class="form-group">
+            <label for="dayOfWeek">📅 Day of Week</label>
+            <select id="dayOfWeek">
+                <option value="">Select a day...</option>
+                <option value="1">Monday</option>
+                <option value="2">Tuesday</option>
+                <option value="3">Wednesday</option>
+                <option value="4">Thursday</option>
+                <option value="5">Friday</option>
+                <option value="6">Saturday</option>
+                <option value="7">Sunday</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="airport">🛬 Destination Airport</label>
+            <select id="airport">
+                <option value="">Loading airports...</option>
+            </select>
+        </div>
+        
+        <button id="predictBtn" onclick="predict()">🔮 Predict Delay</button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 10px; color: #666;">Calculating...</p>
+        </div>
+        
+        <div class="result" id="result">
+            <div class="delay-percent" id="delayPercent"></div>
+            <div class="result-text" id="resultText"></div>
+        </div>
+        
+        <div class="error" id="error"></div>
+    </div>
+
+    <script>
+        // API base URL - change this if your server runs on a different port
+        const API_URL = 'http://localhost:5000';
+        
+        // Check API connection and load airports when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            checkApiConnection();
+            loadAirports();
+        });
+
+        async function checkApiConnection() {
+            const statusDiv = document.getElementById('apiStatus');
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (response.ok) {
+                    const data = await response.json();
+                    statusDiv.className = 'api-status connected';
+                    statusDiv.textContent = '✅ API Connected - Model ' + (data.model_loaded ? 'Ready' : 'Not Loaded');
+                } else {
+                    throw new Error('API not responding');
+                }
+            } catch (error) {
+                statusDiv.className = 'api-status disconnected';
+                statusDiv.textContent = '❌ API Not Connected - Start the Flask server first!';
+            }
+        }
+        
+        async function loadAirports() {
+            const airportSelect = document.getElementById('airport');
+            
+            try {
+                const response = await fetch(`${API_URL}/airports`);
+                
+                if (!response.ok) {
+                    throw new Error('Failed to load airports');
+                }
+                
+                const airports = await response.json();
+                
+                airportSelect.innerHTML = '<option value="">Select an airport...</option>';
+                
+                airports.forEach(airport => {
+                    const option = document.createElement('option');
+                    option.value = airport.id;
+                    option.textContent = airport.name;
+                    airportSelect.appendChild(option);
+                });
+                
+            } catch (error) {
+                console.error('Error loading airports:', error);
+                airportSelect.innerHTML = '<option value="">⚠️ Error loading - Is the server running?</option>';
+            }
+        }
+        
+        async function predict() {
+            const dayOfWeek = document.getElementById('dayOfWeek').value;
+            const airportId = document.getElementById('airport').value;
+            const resultDiv = document.getElementById('result');
+            const loadingDiv = document.getElementById('loading');
+            const errorDiv = document.getElementById('error');
+            const predictBtn = document.getElementById('predictBtn');
+            
+            // Validate inputs
+            if (!dayOfWeek || !airportId) {
+                showError('Please select both a day of week and an airport.');
+                return;
+            }
+            
+            // Reset and show loading
+            resultDiv.classList.remove('show', 'low-risk', 'medium-risk', 'high-risk');
+            errorDiv.classList.remove('show');
+            loadingDiv.classList.add('show');
+            predictBtn.disabled = true;
+            
+            try {
+                const response = await fetch(
+                    `${API_URL}/predict?day_of_week=${dayOfWeek}&airport_id=${airportId}`
+                );
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Prediction failed');
+                }
+                
+                const data = await response.json();
+                
+                // Hide loading
+                loadingDiv.classList.remove('show');
+                predictBtn.disabled = false;
+                
+                // Display result
+                const delayPercent = (data.delay * 100).toFixed(1);
+                document.getElementById('delayPercent').textContent = `${delayPercent}%`;
+                
+                // Determine risk level and set appropriate styling
+                let riskClass, resultText;
+                if (data.delay < 0.15) {
+                    riskClass = 'low-risk';
+                    resultText = '🟢 Low Risk - Your flight is likely to be on time!';
+                } else if (data.delay < 0.25) {
+                    riskClass = 'medium-risk';
+                    resultText = '🟡 Medium Risk - Some chance of delay. Plan accordingly.';
+                } else {
+                    riskClass = 'high-risk';
+                    resultText = '🔴 High Risk - Significant chance of delay. Consider alternatives.';
+                }
+                
+                resultDiv.classList.add('show', riskClass);
+                document.getElementById('resultText').textContent = resultText;
+                
+            } catch (error) {
+                loadingDiv.classList.remove('show');
+                predictBtn.disabled = false;
+                showError(error.message);
+            }
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = '⚠️ ' + message;
+            errorDiv.classList.add('show');
+        }
+    </script>
+</body>
+</html>
