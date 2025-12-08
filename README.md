@@ -1,63 +1,171 @@
-# ✈️ Flight Delay Prediction Hackathon
+# ✈️ Flight Delay Prediction - Complete Solution
 
-Build a machine learning-powered web application that predicts flight delays using GitHub Copilot as your AI pair programmer.
-
-## 🎯 What You'll Build
-
-An end-to-end application where users can:
-- Select a day of the week and destination airport
-- Get the probability of their flight being delayed by more than 15 minutes
-- See color-coded risk levels in a modern web interface
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| **Data Science** | Python, Pandas, Scikit-learn |
-| **Backend** | Flask REST API |
-| **Frontend** | HTML, CSS, JavaScript |
-| **AI Pair Programmer** | GitHub Copilot |
-
-## 📋 Prerequisites
-
-- **Visual Studio Code** with the following extensions:
-  - GitHub Copilot (required)
-  - Python Extension
-  - Jupyter Extension
-- **Python 3.9+** with pip
-- **Git** for cloning the repository
-
-## 📊 Dataset
-
-The `data/flights.csv` contains 271,000+ FAA flight records from 2013 with delay information, carrier codes, and airport details. Perfect for binary classification.
-
-## 📖 Hackathon Structure
-
-| Chapter | Focus | Skills |
-|---------|-------|--------|
-| 0. Setup | Environment & Copilot | Configuration |
-| 1. ML Model | Data exploration & training | Jupyter, Copilot Chat |
-| 2. REST API | Flask endpoints | Backend development |
-| 3. Frontend | Web interface | HTML/CSS/JS |
-
-## ⏱️ Time Estimate
-
-**2-4 hours** depending on your experience level.
+A machine learning-powered web application that predicts flight delays. Built with Python, Flask, and vanilla JavaScript.
 
 ---
 
-## 🚀 Ready to Start?
+## 🎯 What This Solution Does
 
-```bash
-# 1. Clone the repository
-git clone https://github.com/gitpavleenbali/flight-delay-hackathon_exercise.git
-cd flight-delay-hackathon_exercise
+Users can:
+- Select a **day of the week** (Monday-Sunday)
+- Choose a **destination airport** (70 airports available)
+- Get the **probability** of their flight being delayed by more than 15 minutes
+- See **color-coded risk levels** (Green/Yellow/Red)
 
-# 2. Open in VS Code
-code .
+---
+
+## 🏗️ Architecture
+
+```
+┌─────────────────┐     HTTP      ┌─────────────────┐     Pickle    ┌─────────────────┐
+│                 │   Requests    │                 │     Model     │                 │
+│   Web Browser   │ ────────────► │   Flask API     │ ◄───────────► │   ML Model      │
+│   (index.html)  │               │   (app.py)      │               │   (model.pkl)   │
+│                 │ ◄──────────── │                 │               │                 │
+└─────────────────┘  JSON Response└─────────────────┘               └─────────────────┘
+        │                                 │
+        │                                 │
+        ▼                                 ▼
+   User Interface                  airports.csv
+   - Day Dropdown                  (70 airports)
+   - Airport Dropdown
+   - Prediction Display
 ```
 
-> ### **[🚀 Start your journey! →](./hackathon.md)**
+---
+
+## 📁 Project Structure
+
+```
+flight-delay-hackathon_solution/
+├── data/
+│   └── flights.csv              # 271,940 FAA flight records
+├── manage-flight-data.ipynb     # Jupyter notebook (ML pipeline)
+├── server/
+│   ├── app.py                   # Flask REST API
+│   ├── model.pkl                # Trained LogisticRegression model
+│   ├── airports.csv             # Airport ID-name mapping (70 airports)
+│   └── requirements.txt         # Python dependencies
+└── client/
+    └── index.html               # Web frontend
+```
+
+---
+
+## 🧠 Machine Learning Pipeline
+
+### Dataset
+- **Source**: FAA flight data from 2013
+- **Records**: 271,940 flights
+- **Features Used**: `DayOfWeek`, `DestAirportID`
+- **Target**: `ArrDel15` (1 = delayed >15 min, 0 = on time)
+
+### Data Cleaning
+1. Filled null values in `DepDel15` with 0
+2. Removed outliers beyond 90th percentile for `ArrDelay`
+
+### Model
+- **Algorithm**: Logistic Regression
+- **Accuracy**: 86.86%
+- **Export Format**: Pickle (model.pkl)
+
+---
+
+## 🔌 API Endpoints
+
+| Endpoint | Method | Description | Response |
+|----------|--------|-------------|----------|
+| `/` | GET | Health check | `{"message": "Flight Delay API", "status": "running"}` |
+| `/health` | GET | Health status | `{"status": "healthy"}` |
+| `/airports` | GET | List all airports | `[{"id": 10135, "name": "Albuquerque..."}, ...]` |
+| `/predict` | GET | Get delay probability | `{"probability": 0.15, "day_of_week": 1, ...}` |
+
+### Predict Endpoint Parameters
+```
+GET /predict?day_of_week=1&airport_id=10397
+```
+- `day_of_week`: 1-7 (Monday-Sunday)
+- `airport_id`: Airport ID from /airports endpoint
+
+---
+
+## 🚀 How to Run
+
+### 1. Start the Flask API
+```bash
+cd server
+pip install -r requirements.txt
+python app.py
+```
+Server runs at: http://localhost:5000
+
+### 2. Start the Frontend
+```bash
+cd client
+python -m http.server 8080
+```
+Frontend runs at: http://localhost:8080
+
+### 3. Use the Application
+1. Open http://localhost:8080 in your browser
+2. Select a day of the week
+3. Select a destination airport
+4. Click "Predict Delay"
+5. View the color-coded probability
+
+---
+
+## 🎨 Risk Level Colors
+
+| Probability | Color | Risk Level |
+|-------------|-------|------------|
+| 0% - 30% | 🟢 Green | Low Risk |
+| 30% - 60% | 🟡 Yellow | Medium Risk |
+| 60% - 100% | 🔴 Red | High Risk |
+
+---
+
+## 🛠️ Technology Stack
+
+| Component | Technology |
+|-----------|------------|
+| Data Processing | pandas, numpy |
+| Machine Learning | scikit-learn (LogisticRegression) |
+| Visualization | matplotlib |
+| API Server | Flask, Flask-CORS |
+| Frontend | HTML5, CSS3, Vanilla JavaScript |
+| Model Serialization | pickle |
+
+---
+
+## 📊 Sample Prediction
+
+**Request:**
+```
+GET http://localhost:5000/predict?day_of_week=5&airport_id=10397
+```
+
+**Response:**
+```json
+{
+  "probability": 0.1847,
+  "day_of_week": 5,
+  "airport_id": 10397,
+  "delayed": false
+}
+```
+
+---
+
+## ✅ Solution Complete
+
+This solution demonstrates:
+- ✅ Data exploration and cleaning with pandas
+- ✅ Machine learning model training with scikit-learn  
+- ✅ Model export/import with pickle
+- ✅ REST API development with Flask
+- ✅ Frontend development with HTML/CSS/JavaScript
+- ✅ Full-stack integration
 
 ---
 
